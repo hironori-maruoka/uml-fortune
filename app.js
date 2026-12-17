@@ -167,21 +167,19 @@ function book(){
 }
 function diagramBlock(i){
  const t=TYPES[i],title=t.name+'　'+t.exampleTitle;
- return `<div class="diagram-box">
-  <div class="diagram-title"><h3>月光草の依頼</h3><button id="zoom" aria-haspopup="dialog">拡大する ＋</button></div>
-  <figure class="diagram-content">
-   <div class="diagram-paper">
+ return `<figure class="diagram-content">
+   <button type="button" class="diagram-paper" id="zoom" aria-haspopup="dialog" aria-label="${t.name}を拡大する">
     ${umlChart(i,'inline',title)}
-    <div class="uml-key">${classOf(i)}　／　${t.name}</div>
-   </div>
+    <span class="paper-footer"><span>${classOf(i)}　No.${two(i+1)} / 14</span><span>拡大する ＋</span></span>
+   </button>
    <figcaption>
-    <h4>${t.exampleTitle}</h4>
-    <p class="prose">${t.example}</p>
+    <h2>${t.exampleTitle}</h2>
+    <p class="prose">${t.tech}</p>
+    <p class="prose example"><strong>作例　月光草の依頼</strong>${t.example}</p>
     <details class="symbols"><summary>図の記号の読み方</summary>
      <p>${t.key}</p></details>
    </figcaption>
   </figure>
- </div>
  <dialog class="large-chart" id="diagram-dialog" aria-labelledby="dialog-title">
   <div class="large-heading"><strong id="dialog-title">${t.name}</strong><form method="dialog"><button class="close" aria-label="図を閉じる">${icon('close')}</button></form></div>
   <div class="zoom-tools"><button id="zoom-out" aria-label="縮小">−</button><button id="fit" aria-label="元のサイズに戻す">100%</button><button id="zoom-in" aria-label="拡大">＋</button></div>
@@ -202,23 +200,27 @@ function diagramActions(){
  $('#zoom-out').onclick=()=>applyScale(scale-.25);
  $('#zoom-in').onclick=()=>applyScale(scale+.25);
  $('#fit').onclick=()=>applyScale(1);
- $('#jump').onclick=()=>{const section=$('.technical');section.focus({preventScroll:true});section.scrollIntoView({block:'start'})};
 }
 function result(i){
  const t=TYPES[i],isMine=i===mine,publicLink=makeSharedURL(location.href,t.slug);
  const shareText=(isMine?'私のタイプは':'気になる魔術師は')+'「'+t.name+'」！\n'+t.title+'／'+t.character+'\n#UMLタイプ占い';
  const intro=isMine?'あなたの占い結果':'魔術師図鑑';
-
+ const back=isMine?'':resumeLink();
 
  showPage('type',`
  <article class="result-wrap" style="--tone:${colors[i]}">
-   <div class="result-nav">${isMine?'<a href="#book">'+icon('book')+' 魔術師図鑑</a>':resumeLink()||'<a href="#book">'+icon('back')+' 図鑑へ</a>'}<button id="jump">図を見る ↓</button><span>No.${two(i+1)} / 14</span></div>
-   <section class="result-main window" aria-label="${intro}" id="result-card">
+   ${back?'<div class="result-nav">'+back+'</div>':''}
+   <section class="technical window" aria-label="${intro}" id="result-card">
+    <header class="result-text">
+     <p class="kicker">${icon('star')} ${isMine?'あなたにぴったりのUML':'UMLタイプ占い'} ${icon('star')}</p>
+     <h1 class="${t.name.length>9?'long':t.name.length>6?'medium':''}">${t.name}</h1>
+    </header>
+    ${diagramBlock(i)}
+   </section>
+   <section class="result-main window" aria-label="あなたに似た魔術師">
     <div class="portrait"><div class="aura"></div>${art(i)}<span class="role-name">${t.character}</span></div>
     <div class="result-text">
-      <p class="kicker">${icon('star')} ${isMine?'あなたのタイプは':classOf(i)} ${icon('star')}</p>
-      <h1 class="${t.name.length>9?'long':t.name.length>6?'medium':''}">${t.name}</h1>
-      <p class="jp-title">${t.title}</p>
+      <h2 class="jp-title">${t.title}</h2>
       <p class="voice">${t.quote}</p><p class="prose">${t.profile}</p>
       <p class="example prose">${t.daily}</p>
     </div>
@@ -235,13 +237,10 @@ function result(i){
     <h2>相性のいい仲間</h2>
     <div class="buddies">${t.partners.map(([j,why])=>`<a class="partner" href="${typeURL(j)}">${art(j)}<div><h3>${TYPES[j].name}</h3><span class="partner-role">${TYPES[j].character}</span><p class="prose">${why}</p></div>${icon('arrow')}</a>`).join('')}</div>
    </section>
-   <section class="technical window" tabindex="-1">
-    <p class="kicker">${classOf(i)}</p>
-    <h2>${t.name}で見えるもの</h2>
-    <p class="prose">${t.tech}</p>${diagramBlock(i)}
+   <nav class="compare window" aria-label="同じ依頼を別の図で見る">
     <div class="episode"><span>同じ依頼を別の図で見る</span><strong>${TYPES[(i+1)%14].exampleTitle}</strong><a class="outline" href="#view/${TYPES[(i+1)%14].slug}">${TYPES[(i+1)%14].name} →</a></div>
     <div class="switcher">${TYPES.map((v,n)=>n===i?'<b>'+v.name+'</b>':'<a href="#view/'+v.slug+'">'+v.name+'</a>').join('')}</div>
-   </section>
+   </nav>
    <footer><p>性格・相性はエンターテインメントとしてお楽しみください。</p><div class="bottom-links"><a href="#book">${icon('book')} 魔術師図鑑</a><a href="#home">トップへ</a></div></footer>
    <dialog id="share-dialog" class="window"><h2 id="dialog-heading">Xの投稿プレビュー</h2><p id="dialog-text" class="prose"></p><p id="dialog-note">個別の回答は投稿文に含まれません。</p><form method="dialog"><button class="outline">閉じる</button></form></dialog>
  </article>`, t.name+'｜'+t.title+'｜UMLタイプ占い');
@@ -296,8 +295,7 @@ function render(){
  if(hash==='quiz')question();
  else if(hash==='book')book();
  else if(hash==='about')about();
- else if(hash.startsWith('view/')&&slugIndex(hash.slice(5))!==-1){result(slugIndex(hash.slice(5)));$('#jump').click()}
- else if(hash.startsWith('type/')&&slugIndex(hash.slice(5))!==-1)result(slugIndex(hash.slice(5)));
+ else if(/^(view|type)\//.test(hash)&&slugIndex(hash.slice(5))!==-1)result(slugIndex(hash.slice(5)));
  else home();
 }
 window.addEventListener('hashchange',render);
